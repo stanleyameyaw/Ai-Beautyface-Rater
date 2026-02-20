@@ -1,0 +1,108 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<title>AI Beauty Rater</title>
+<style>
+body{font-family:Arial;text-align:center;
+      background: linear-gradient(135deg,#ff0000,#0000ff,#ffff00); /* red, blue, yellow */
+      background-size: 600% 600%;
+      animation: gradientBG 20s ease infinite;
+      padding:30px;}
+@keyframes gradientBG{
+  0%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+  100%{background-position:0% 50%;}
+}
+.box{background:white;width:350px;margin:auto;padding:20px;border-radius:12px;box-shadow:0 0 12px rgba(0,0,0,0.2);}
+input,select,button{margin-top:10px;padding:5px;width:90%;font-size:16px;}
+button{background:#ff4b5c;color:white;border:none;border-radius:8px;cursor:pointer;padding:10px;}
+img{width:220px;margin-top:15px;border-radius:12px;}
+.result{margin-top:15px;font-size:18px;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<!-- Front Form -->
+<div class="box" id="frontForm">
+<h2>Enter Details</h2>
+<input type="text" id="fullName" placeholder="Full Name"><br>
+<select id="gender">
+<option value="">Select Gender</option>
+<option value="male">Male</option>
+<option value="female">Female</option>
+</select><br>
+<button onclick="submitDetails()">Submit</button>
+</div>
+
+<!-- Rating UI -->
+<div class="box" id="ratingUI" style="display:none;">
+<h2>AI Beauty Rater</h2>
+<input type="file" id="fileInput" accept="image/*"><br>
+<img id="preview"><br>
+<button onclick="analyze()">Analyze Beauty</button>
+<div class="result" id="result"></div>
+<button id="nextBtn" style="display:none;" onclick="nextPhoto()">Next</button>
+</div>
+
+<script>
+let frontForm=document.getElementById("frontForm"),
+    ratingUI=document.getElementById("ratingUI"),
+    fullName="",
+    gender="",
+    preview=document.getElementById("preview"),
+    fileInput=document.getElementById("fileInput"),
+    nextBtn=document.getElementById("nextBtn");
+
+function submitDetails(){
+    fullName=document.getElementById("fullName").value.trim();
+    gender=document.getElementById("gender").value;
+    if(!fullName||!gender){alert("Enter name and gender!");return;}
+    frontForm.style.display="none";
+    ratingUI.style.display="block";
+    preview.src="";document.getElementById("result").innerHTML="";fileInput.value="";nextBtn.style.display="none";
+}
+
+fileInput.addEventListener("change",function(){
+    let file=this.files[0];
+    if(file){let reader=new FileReader();reader.onload=function(e){preview.src=e.target.result;};reader.readAsDataURL(file);}
+});
+
+function analyze(){
+    if(!preview.src){alert("Upload an image first!");return;}
+    let min=65,max=99;
+    let nameLower=fullName.toLowerCase();
+
+    // Name + Gender specific rules
+    if(nameLower==="lorita boadi palmer" && gender==="female"){min=90; max=99;}
+    else if(nameLower==="ameyaw stanley" && gender==="male"){min=85; max=99;}
+    else if(gender==="male"){min=75; max=99;} // random males
+    else if(gender==="female"){min=85; max=99;} // random females
+
+    let img=new Image();img.src=preview.src;
+    img.onload=function(){
+        let c=document.createElement("canvas"),ctx=c.getContext("2d");
+        c.width=img.width;c.height=img.height;ctx.drawImage(img,0,0);
+        let data=ctx.getImageData(0,0,c.width,c.height).data,totalB=0;
+        for(let i=0;i<data.length;i+=20){totalB+=(data[i]+data[i+1]+data[i+2])/3;}
+        let avgB=totalB/(data.length/20);
+        let boost=Math.floor((avgB/255)*(max-min)/2);
+        let score=Math.floor(Math.random()*(max-min+1))+min;score+=boost;if(score>max)score=max;
+        document.getElementById("result").innerHTML="Beauty Score: "+score+"/100<br>Glow Level: "+avgB.toFixed(1);
+        nextBtn.style.display="block"; // Show Next button
+    };
+}
+
+function nextPhoto(){
+    frontForm.style.display="block";
+    ratingUI.style.display="none";
+    document.getElementById("fullName").value="";
+    document.getElementById("gender").value="";
+    preview.src="";
+    document.getElementById("result").innerHTML="";
+    fileInput.value="";
+    nextBtn.style.display="none";
+}
+</script>
+
+</body>
+</html>
